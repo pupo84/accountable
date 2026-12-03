@@ -1,1 +1,1 @@
-The project has not yet started.
+The intent in `docs/intent.md` has been clarified. Building has not yet started.
