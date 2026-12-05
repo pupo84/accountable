@@ -11,9 +11,7 @@ from backend.schemas import Stage
 
 def count(column, parent):
     """How many rows have `column` pointing at each row of `parent`."""
-    return (
-        select(func.count()).where(column == parent.c.id).correlate(parent).scalar_subquery()
-    )
+    return select(func.count()).where(column == parent.c.id).correlate(parent).scalar_subquery()
 
 
 def rows(conn, query) -> list[dict]:
@@ -73,19 +71,16 @@ def list_deals(conn):
 
 
 def activity_entries():
-    return (
-        select(
-            literal("activity").label("kind"),
-            activities,
-            activities.c.happened_at.label("at"),
-            (activities.c.follow_up_date < date.today()).label("overdue"),
-            deals.c.name.label("deal_name"),
-            contacts.c.name.label("contact_name"),
-        )
-        .select_from(
-            activities.outerjoin(deals, activities.c.deal_id == deals.c.id).outerjoin(
-                contacts, activities.c.contact_id == contacts.c.id
-            )
+    return select(
+        literal("activity").label("kind"),
+        activities,
+        activities.c.happened_at.label("at"),
+        (activities.c.follow_up_date < date.today()).label("overdue"),
+        deals.c.name.label("deal_name"),
+        contacts.c.name.label("contact_name"),
+    ).select_from(
+        activities.outerjoin(deals, activities.c.deal_id == deals.c.id).outerjoin(
+            contacts, activities.c.contact_id == contacts.c.id
         )
     )
 
@@ -126,15 +121,15 @@ def last_months(today: date, how_many: int = 12) -> list[str]:
     return [f"{m // 12}-{m % 12 + 1:02}" for m in reversed(months)]
 
 
-def stage_reached(deal, history) -> str:
+def stage_reached(deal, history) -> Stage:
     """The furthest stage a deal counts towards in the funnel.
 
     A lost deal counts up to the last open stage it was in.
     """
     if deal.stage != Stage.LOST:
-        return deal.stage
+        return Stage(deal.stage)
     was_in = [change.from_stage for change in history if change.from_stage in OPEN_STAGES]
-    return was_in[-1] if was_in else Stage.NEW
+    return Stage(was_in[-1]) if was_in else Stage.NEW
 
 
 def dashboard(conn):
@@ -143,10 +138,10 @@ def dashboard(conn):
     for change in conn.execute(select(stage_changes).order_by(stage_changes.c.id)):
         history.setdefault(change.deal_id, []).append(change)
 
-    months = {m: {"month": m, "revenue": 0, "deals": 0} for m in last_months(date.today())}
-    pipeline = {stage: {"stage": stage, "value": 0, "deals": 0} for stage in OPEN_STAGES}
+    months = {month: {"revenue": 0, "deals": 0} for month in last_months(date.today())}
+    pipeline = {stage: {"value": 0, "deals": 0} for stage in OPEN_STAGES}
     steps = [*OPEN_STAGES, Stage.WON]
-    funnel = {stage: {"stage": stage, "value": 0, "deals": 0} for stage in steps}
+    funnel = {stage: {"value": 0, "deals": 0} for stage in steps}
     expected = 0
 
     for deal in all_deals:
@@ -170,9 +165,9 @@ def dashboard(conn):
     return {
         "open_value": sum(stage["value"] for stage in pipeline.values()),
         "expected_revenue": round(expected),
-        "months": list(months.values()),
-        "pipeline": list(pipeline.values()),
-        "funnel": list(funnel.values()),
+        "months": [{"month": month, **figures} for month, figures in months.items()],
+        "pipeline": [{"stage": stage, **figures} for stage, figures in pipeline.items()],
+        "funnel": [{"stage": stage, **figures} for stage, figures in funnel.items()],
         "follow_ups": rows(conn, follow_ups),
         "recent": timeline(conn),
     }

@@ -1,0 +1,14 @@
+# Prettier formats the frontend, the end-to-end tests and the scripts; the backend uses ruff.
+*
+!frontend/
+!frontend/**
+!e2e/
+!e2e/**
+!scripts/
+!scripts/**
+!*.config.js
+!*.config.ts
+!tsconfig.json
+!.prettierrc.json
+frontend/coverage/
+frontend/dist/

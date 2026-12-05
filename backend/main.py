@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from sqlalchemy import Connection, delete, insert, select, update
 
 from backend import queries, schemas
-from backend.db import activities, connect, contacts, deals, now, organizations, stage_changes
+from backend.db import activities, connect, contacts, deals, organizations, stage_changes
 from backend.deals import add_deal, edit_deal, place
 from backend.seed import seed_if_new
 
@@ -181,7 +181,7 @@ def get_deal_timeline(conn: Conn, id: int):
 
 @app.post("/api/activities", status_code=201)
 def add_activity(conn: Conn, body: schemas.NewActivity):
-    return add(conn, activities, {**body.model_dump(), "happened_at": body.happened_at or now()})
+    return add(conn, activities, body.model_dump())
 
 
 @app.patch("/api/activities/{id}", status_code=204)

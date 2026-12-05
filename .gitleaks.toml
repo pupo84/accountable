@@ -1,0 +1,13 @@
+# gitleaks' own rules, scanning the files on disk and every commit on every branch.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env holds the developer's own keys, and installed or generated files aren't ours"
+paths = [
+  '''^\.env$''',
+  '''(^|/)node_modules/''',
+  '''^\.venv/''',
+  '''(^|/)(__pycache__|\.pytest_cache|\.ruff_cache|coverage|htmlcov|dist|test-results|playwright-report)/''',
+  '''^\.git/''',
+]

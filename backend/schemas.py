@@ -1,10 +1,22 @@
-"""What the API accepts. The Edit versions only change the fields that are sent."""
+"""What the API accepts. The Edit versions only change the fields that are sent.
+
+A field that is `MISSING` wasn't sent, and is left out of `model_dump()`.
+"""
 
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    MISSING,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+from backend.db import now
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Dollars = Annotated[int, Field(ge=0, le=1_000_000_000_000)]
@@ -33,7 +45,7 @@ class NewOrganization(OrganizationFields):
 
 
 class EditOrganization(OrganizationFields):
-    name: Text = None
+    name: Text | MISSING = MISSING
 
 
 class ContactFields(BaseModel):
@@ -49,7 +61,7 @@ class NewContact(ContactFields):
 
 
 class EditContact(ContactFields):
-    name: Text = None
+    name: Text | MISSING = MISSING
 
 
 class DealFields(BaseModel):
@@ -57,7 +69,7 @@ class DealFields(BaseModel):
     contact_id: int | None = None
     stage: Stage = Stage.NEW
     value: Dollars | None = None
-    probability: Percent = None
+    probability: Percent | MISSING = MISSING
     close_date: date | None = None
 
 
@@ -66,7 +78,7 @@ class NewDeal(DealFields):
 
 
 class EditDeal(DealFields):
-    name: Text = None
+    name: Text | MISSING = MISSING
 
 
 class MoveDeal(BaseModel):
@@ -79,7 +91,7 @@ class NewActivity(BaseModel):
     contact_id: int | None = None
     deal_id: int | None = None
     description: Text
-    happened_at: AwareDatetime = None
+    happened_at: AwareDatetime = Field(default_factory=now)
     follow_up_date: date | None = None
     done: bool = False
 
@@ -91,8 +103,8 @@ class NewActivity(BaseModel):
 
 
 class EditActivity(BaseModel):
-    type: ActivityType = None
-    description: Text = None
-    happened_at: AwareDatetime = None
+    type: ActivityType | MISSING = MISSING
+    description: Text | MISSING = MISSING
+    happened_at: AwareDatetime | MISSING = MISSING
     follow_up_date: date | None = None
-    done: bool = None
+    done: bool | MISSING = MISSING
