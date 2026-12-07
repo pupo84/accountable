@@ -43,7 +43,7 @@ jobs:
           cache: npm
 
       # With no version given, this installs the latest uv.
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install the npm packages
         run: npm ci

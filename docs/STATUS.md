@@ -25,17 +25,18 @@ Everything the checks found was fixed in the code, with no rule turned off or lo
 
 ## Hooks
 
-Three hooks run the checks without anyone having to remember them:
+Two hooks run without anyone having to remember them:
 
 - **Before each commit:** lefthook formats the staged files and adds the changes to the commit, then runs ESLint, ruff check, tsc, ty and gitleaks. It leaves out the tests and takes a few seconds. `npm install` sets it up.
-- **When the coding agent finishes a turn:** a hook runs `npm run check:quick` and sends any failure back to the agent, once a turn, so it can't loop.
 - **Edits to `.env`:** a hook stops the agent's file tools on any file called `.env`, and any shell command that names it.
 
-Testing them showed that gitleaks only said how many secrets it found, not where, in the hook and in `npm run check` alike. Both now name the file and line, with the secret hidden. `npm run check:quick -- --failures-only` is new: it shows only what failed, and the agent's hook sends that.
+Testing them showed that gitleaks only said how many secrets it found, not where, in the hook and in `npm run check` alike. Both now name the file and line, with the secret hidden. `npm run check:quick -- --failures-only` is new: it shows only what failed.
+
+A third hook, which ran `npm run check:quick` each time the coding agent finished a turn, was removed. It ran on every turn, even one that only answered a question, and on a 4-core machine that held every core for about a minute each time. The agent still runs `npm run check` before calling work finished, as `AGENTS.md` says.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push, to any branch, on GitHub's Ubuntu runner. It installs gitleaks and scans every commit first, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome the runner already has. If the check fails, the run keeps the Playwright report. It uses no secrets.
+`.github/workflows/ci.yml` runs on every push, to any branch, on GitHub's Ubuntu runner. It installs gitleaks and scans every commit first, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome the runner already has. If the check fails, the run keeps the Playwright report. It uses no secrets. `astral-sh/setup-uv` has no major version tags, so it's pinned to its latest release, now v10.4.2.
 
 Running the checks on Linux for the first time found two things, both now fixed:
 
@@ -222,3 +223,12 @@ Accountable has only been used on a Mac. It's built to work the same on Windows 
 The end-to-end tests run side by side, using a number of workers chosen from your computer's cores and memory, so a smaller computer runs fewer at once and takes longer. To set the number yourself, for example while the computer is busy, run `ACCOUNTABLE_TEST_WORKERS=2 npm test`. The speed tests always run last and alone, so their timings are fair.
 
 Each run leaves a report of the end-to-end tests, with a screenshot of each failure. `npx playwright show-report playwright-report/main` opens it, and `playwright-report/speed` has the speed tests'. When `npm run check` fails in CI, the run on GitHub keeps the same report.
+
+## Faster long timelines
+
+The unit test that reads a 525-entry timeline to the end kept timing out on a 4-core machine with the checks running side by side. It took about 2.5s alone and over 5s under load. Two fixes, with the 5s limit left as it was:
+
+- **The timeline drew every entry again on each Show more**, twice, because `Entry` wasn't memoized and got new callbacks on every draw. `Entry` is now memoized and is given `setEditing` and `setDeleting` directly, so Show more draws only the new 50. This helps the real app on long timelines too.
+- **The test's last check searched 525 entries by role**, which took about 650ms. It now looks for the text "Show more", the same way it already finds the button once instead of by role each time.
+
+The test now takes about 1.2s alone.

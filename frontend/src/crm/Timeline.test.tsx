@@ -157,7 +157,8 @@ describe("the timeline", () => {
       await waitFor(() => expect(screen.getAllByTestId("timeline-entry").length).toBeGreaterThan(shown));
     }
     expect(screen.getAllByTestId("timeline-entry")).toHaveLength(total);
-    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    // By text, not role, for the same reason: a role search here takes most of a second.
+    expect(screen.queryByText("Show more")).toBeNull();
   });
 
   it("keeps what's showing if Show more fails, and can try again", async () => {
