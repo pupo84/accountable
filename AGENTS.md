@@ -19,7 +19,7 @@ The project owner makes the commits. Don't commit unless asked, and don't put co
 
 ## Checks and tests
 
-Run `npm run check` from the project root before calling any work finished, and fix failures until it passes. Fix the code, not the rules: don't add disable comments, ignores or exclusions, or loosen a setting. If a rule doesn't suit this project, ask first.
+Run `npm run check` from the project root before calling any work finished, and fix failures until it passes. A change that touches only Markdown, such as `docs/` or `.claude/agents/`, and no code, test or setting, needs only `npm run check:quick`; CI still runs the full check on push. Fix the code, not the rules: don't add disable comments, ignores or exclusions, or loosen a setting. If a rule doesn't suit this project, ask first.
 
 It runs Prettier, ESLint, ruff format, ruff check and gitleaks, then everything `npm test` runs, ends with a summary, and exits with an error if any of them failed. `npm run format` fixes the formatting. `npm run check:quick` leaves out the end-to-end tests, for checking as you go.
 
