@@ -292,6 +292,9 @@ eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml   settings f
 lefthook.yml                      the git pre-commit hook
 .github/workflows/ci.yml          CI: gitleaks, then npm run check, on every push
 .claude/settings.json             the coding agent's permissions and hooks
+.claude/agents/                   the coding agent's subagents: reviewer (reviews a branch with docs/REVIEW.md) and ui-check (checks the running app in the browser), both on Sonnet, both read-only
+.claude/skills/brand/             the brand skill: fonts, colors and tone
+.mcp.json                         the Playwright MCP server, which ui-check uses; its screenshots go in .playwright-mcp/, which git ignores
 shared/                           expected-revenue-cases.json and website-cases.json, read by both unit test suites
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only
@@ -303,9 +306,8 @@ scripts/
   test-plan.mjs                   how npm test shares out the machine, and where each worker's servers are
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker
   test-report.mjs                 turns what each test runner wrote into the summary that ends npm test
-  agent-check-on-stop.mjs         the coding agent's hook that runs npm run check:quick when it finishes a turn
   agent-guard-env.mjs             the coding agent's hook that stops any edit to .env
-  agent-hooks.mjs                 what those two hooks decide
+  agent-hooks.mjs                 what that hook decides
   setup.test.mjs, test-plan.test.mjs, test-report.test.mjs, agent-hooks.test.mjs
 backend/accountable/
   main.py                         app, trusted hosts, JSON-only check, startup, routers
@@ -810,8 +812,7 @@ There's no sign-in, so the app relies on being reachable only from this computer
 **Hooks:**
 
 - Before each commit, lefthook formats the staged files with Prettier and ruff and adds the changes to the commit. Then it runs ESLint and ruff check on those files, tsc and ty on the whole project, and gitleaks on what's staged. It leaves out the tests, so a commit takes a few seconds. `npm install` sets it up. If a staged file also has unstaged changes on the lines formatting touches, lefthook stops the commit and leaves both as they were, rather than mix them.
-- When the coding agent finishes a turn, a hook in `.claude/settings.json` runs `npm run check:quick -- --failures-only` and sends what failed back to the agent to fix. It does that once a turn: the next time the agent stops, the hook lets it, so it can't loop. The check takes about 30 seconds, so every turn ends with that wait.
-- Another hook stops the agent's file tools from changing any file called `.env`, and stops any shell command that names `.env`, because a command can change a file in too many ways to tell a read from a write. It guards against mistakes. It isn't a sandbox: a command could still reach the file without naming it. If the hook itself fails, the edit or command is stopped too.
+- A hook in `.claude/settings.json` stops the agent's file tools from changing any file called `.env`, and stops any shell command that names `.env`, because a command can change a file in too many ways to tell a read from a write. It guards against mistakes. It isn't a sandbox: a command could still reach the file without naming it. If the hook itself fails, the edit or command is stopped too.
 
 **CI:** `.github/workflows/ci.yml` runs on every push, to any branch, on GitHub's Ubuntu runner. It installs gitleaks and runs it on every commit first, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check`, with the Google Chrome the runner already has. If that fails, it uploads the Playwright report. It uses no secrets, and its token can only read the repo.
 
