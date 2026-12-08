@@ -36,7 +36,9 @@ Testing the hooks showed that gitleaks only said how many secrets it found, not 
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push, to any branch, on GitHub's Ubuntu runner. It installs gitleaks and scans every commit first, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome the runner already has. If the check fails, the run keeps the Playwright report. It uses no secrets.
+`.github/workflows/ci.yml` runs on every push, to any branch, on GitHub's Ubuntu runner. It installs gitleaks and scans every commit first, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check:quick`. It uses no secrets.
+
+On `subagents`, CI moved from `npm run check` to `npm run check:quick`, so it no longer runs the end-to-end or speed tests. The step that kept the Playwright report went with them, since only those tests write one. The end-to-end tests now run only in `npm run check` and `npm test` on the project owner's machine.
 
 Running the checks on Linux for the first time found two things, both now fixed:
 
@@ -61,9 +63,11 @@ Two project subagents in `.claude/agents/`, both on Sonnet, and neither changes 
 - **reviewer** reviews the changes on the current branch against `docs/REVIEW.md`, makes each pass, and reports Important findings, at most five nits, and the passes that found nothing. It reads files and uses Bash only for commands that read, such as `git diff`, `git log`, `git show` and `grep`. It doesn't run the tests, because they write databases.
 - **ui-check** opens each screen of the running app at 1280px with the Playwright MCP server, in light and dark mode, screenshots it into `.playwright-mcp/`, and reports anything broken or off-brand against the brand skill, which it loads, and `docs/spec.md`. It doesn't add, edit or delete records, because the data may be real, and it doesn't start the app.
 
+The first ui-check run had no browser tools: the project owner's local settings had turned the Playwright server off, and on a machine with no display it would have failed to open Chrome anyway. `.mcp.json` now starts the server with `--headless`, and the server is turned on again in the local settings. MCP servers connect when a session starts, so a restart is needed before ui-check can use them.
+
 Neither has been run yet.
 
-First, `main` got a rule that a change touching only Markdown needs only `npm run check:quick` before it's called finished. On this branch that rule was then replaced: the agent doesn't run the checks at all unless the owner asks (see Hooks above). CI still runs the full `npm run check` on every push. On this change the full check ran once anyway, and two timing tests failed while the machine was busy. The run took 6 minutes instead of the usual 2. One was the Timeline unit test, which had passed in `check:quick` a minute earlier. The other was the pipeline drag speed test. Neither touches the files this change made, and the full check wasn't run again.
+First, `main` got a rule that a change touching only Markdown needs only `npm run check:quick` before it's called finished. On this branch that rule was then replaced: the agent doesn't run the checks at all unless the owner asks (see Hooks above). CI ran the full `npm run check` on every push at the time; it now runs `npm run check:quick` (see CI above). On this change the full check ran once anyway, and two timing tests failed while the machine was busy. The run took 6 minutes instead of the usual 2. One was the Timeline unit test, which had passed in `check:quick` a minute earlier. The other was the pipeline drag speed test. Neither touches the files this change made, and the full check wasn't run again.
 
 ## Dark mode
 
@@ -233,4 +237,4 @@ Accountable has only been used on a Mac. It's built to work the same on Windows 
 
 The end-to-end tests run side by side, using a number of workers chosen from your computer's cores and memory, so a smaller computer runs fewer at once and takes longer. To set the number yourself, for example while the computer is busy, run `ACCOUNTABLE_TEST_WORKERS=2 npm test`. The speed tests always run last and alone, so their timings are fair.
 
-Each run leaves a report of the end-to-end tests, with a screenshot of each failure. `npx playwright show-report playwright-report/main` opens it, and `playwright-report/speed` has the speed tests'. When `npm run check` fails in CI, the run on GitHub keeps the same report.
+Each run leaves a report of the end-to-end tests, with a screenshot of each failure. `npx playwright show-report playwright-report/main` opens it, and `playwright-report/speed` has the speed tests'.
