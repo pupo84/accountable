@@ -25,13 +25,14 @@ Everything the checks found was fixed in the code, with no rule turned off or lo
 
 ## Hooks
 
-Three hooks run the checks without anyone having to remember them:
+Two hooks run without anyone having to remember them:
 
 - **Before each commit:** lefthook formats the staged files and adds the changes to the commit, then runs ESLint, ruff check, tsc, ty and gitleaks. It leaves out the tests and takes a few seconds. `npm install` sets it up.
-- **When the coding agent finishes a turn:** a hook runs `npm run check:quick` and sends any failure back to the agent, once a turn, so it can't loop.
 - **Edits to `.env`:** a hook stops the agent's file tools on any file called `.env`, and any shell command that names it.
 
-Testing them showed that gitleaks only said how many secrets it found, not where, in the hook and in `npm run check` alike. Both now name the file and line, with the secret hidden. `npm run check:quick -- --failures-only` is new: it shows only what failed, and the agent's hook sends that.
+A third hook used to run `npm run check:quick` each time the coding agent finished a turn and send any failure back to it. The project owner had it removed on `subagents`. Its script, `scripts/agent-check-on-stop.mjs`, and the code and tests only it used went with it. The agent no longer runs the checks or tests at all: `AGENTS.md` says the project owner runs them, and the agent runs them only when asked. `npm test` was also taken off the commands in `.claude/settings.json` that the agent may run without asking. The pre-commit hook and CI still run their checks.
+
+Testing the hooks showed that gitleaks only said how many secrets it found, not where, in the hook and in `npm run check` alike. Both now name the file and line, with the secret hidden. `npm run check:quick -- --failures-only` is new: it shows only what failed.
 
 ## CI
 
@@ -52,6 +53,17 @@ It was first run on `dark-mode`, before that branch's review fixes, using the re
 - **The spec fell behind the code:** every review so far found something the spec didn't describe, and on `dark-mode` a change was noted in STATUS.md but not in the spec. Work that adds or changes behavior, a file or a test now updates the spec in the same change.
 
 `docs/IMPROVE.md` now says where to look for what went wrong and keeps a list of mistakes seen once, so the next run can tell when one comes back. This section and the third review's open items above were brought up to date.
+
+## Subagents
+
+Two project subagents in `.claude/agents/`, both on Sonnet, and neither changes anything:
+
+- **reviewer** reviews the changes on the current branch against `docs/REVIEW.md`, makes each pass, and reports Important findings, at most five nits, and the passes that found nothing. It reads files and uses Bash only for commands that read, such as `git diff`, `git log`, `git show` and `grep`. It doesn't run the tests, because they write databases.
+- **ui-check** opens each screen of the running app at 1280px with the Playwright MCP server, in light and dark mode, screenshots it into `.playwright-mcp/`, and reports anything broken or off-brand against the brand skill, which it loads, and `docs/spec.md`. It doesn't add, edit or delete records, because the data may be real, and it doesn't start the app.
+
+Neither has been run yet.
+
+First, `main` got a rule that a change touching only Markdown needs only `npm run check:quick` before it's called finished. On this branch that rule was then replaced: the agent doesn't run the checks at all unless the owner asks (see Hooks above). CI still runs the full `npm run check` on every push. On this change the full check ran once anyway, and two timing tests failed while the machine was busy. The run took 6 minutes instead of the usual 2. One was the Timeline unit test, which had passed in `check:quick` a minute earlier. The other was the pipeline drag speed test. Neither touches the files this change made, and the full check wasn't run again.
 
 ## Dark mode
 
