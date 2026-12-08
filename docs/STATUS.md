@@ -40,6 +40,8 @@ Testing the hooks showed that gitleaks only said how many secrets it found, not 
 
 On `subagents`, CI moved from `npm run check` to `npm run check:quick`, so it no longer runs the end-to-end or speed tests. The step that kept the Playwright report went with them, since only those tests write one. The end-to-end tests now run only in `npm run check` and `npm test` on the project owner's machine.
 
+The first `npm run check:quick` after that failed once: the Timeline unit test that reads 525 entries to the end timed out at 5 seconds, with the backend tests running beside it on a 4-core machine. On its own it took about 2.7 seconds. More than half a second of that was its last line, which looked for the Show more button by role and so had to work out the names of all 1,050 Edit and Delete buttons first. It now looks for a button with that text, and uses one user-event setup for all its clicks. It takes about 2 seconds, and the whole check passed. Most of what's left is React drawing each page of 50 entries. The timeout wasn't raised.
+
 Running the checks on Linux for the first time found two things, both now fixed:
 
 - **`npm run dev` could finish before the backend had stopped.** concurrently starts each server through a shell, and on Linux that shell stays in between. A stop ends the shell at once, so the script exited while the backend still held its port, for up to about 100ms. Starting again straight away said the port was in use, and one end-to-end test failed that way. Each server now starts with `exec`, so the shell becomes the server. The Mac wasn't affected.

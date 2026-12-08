@@ -152,12 +152,14 @@ describe("the timeline", () => {
     await entryNamed("Activity 50");
     // Found once, because finding it by role among hundreds of entries takes a tenth of a second each time.
     const showMore = screen.getByRole("button", { name: "Show more" });
+    const clicker = user();
     for (let shown = 50; shown < total; shown += 50) {
-      await user().click(showMore);
+      await clicker.click(showMore);
       await waitFor(() => expect(screen.getAllByTestId("timeline-entry").length).toBeGreaterThan(shown));
     }
     expect(screen.getAllByTestId("timeline-entry")).toHaveLength(total);
-    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    // By its text, not its role: a role search names all 1,050 Edit and Delete buttons first, which takes over half a second.
+    expect(screen.queryByText("Show more", { selector: "button" })).toBeNull();
   });
 
   it("keeps what's showing if Show more fails, and can try again", async () => {
