@@ -294,7 +294,7 @@ lefthook.yml                      the git pre-commit hook
 .claude/settings.json             the coding agent's permissions and hooks
 .claude/agents/                   the coding agent's subagents: reviewer (reviews a branch with docs/REVIEW.md) and ui-check (checks the running app in the browser), both on Sonnet, both read-only
 .claude/skills/brand/             the brand skill: fonts, colors and tone
-.mcp.json                         the Playwright MCP server, which ui-check uses; its screenshots go in .playwright-mcp/, which git ignores
+.mcp.json                         the Playwright MCP server, which ui-check uses, run headless so it works without a display; its screenshots go in .playwright-mcp/, which git ignores
 shared/                           expected-revenue-cases.json and website-cases.json, read by both unit test suites
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only
